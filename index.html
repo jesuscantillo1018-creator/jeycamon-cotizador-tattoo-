@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- CONFIGURACIÓN DE TU MARCA AQUÍ -->
+  <title>Estudio de Tatuajes | Cotizador & Secretaria Virtual</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { background: #050508; color: #e2e8f0; font-family: 'Segoe UI', sans-serif; }
+    /* ESTILOS 3D GLASS */
+    .glass-box { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    .input-style { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); }
+    .btn-action { transition: all 0.3s ease; }
+    .btn-action:disabled { opacity: 0.6; cursor: not-allowed; }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+<main class="w-full max-w-sm"><!-- ÁREA DE MARCA -->
+<div class="text-center mb-8"><i class="fa-solid fa-pen-nib text-5xl text-indigo-500 mb-2"></i>
+<h1 class="text-2xl font-bold tracking-tighter">NOMBRE DE TU ESTUDIO</h1>
+<p class="text-xs text-indigo-400">Cotizaciones &amp; Agendamiento Pro</p>
+</div>
+<!-- CONTENEDOR 3D -->
+<div class="glass-box rounded-3xl p-6"><form id="tattooForm" class="space-y-4"><!-- Ejemplo: Nombre --> <input type="text" id="nombre" required="" placeholder="Ej: Nombre y Apellido" class="input-style w-full rounded-xl px-4 py-3 text-sm" /> <!-- Ejemplo: Teléfono --> <input type="tel" id="telefono" required="" placeholder="Ej: +57 300 123 4567" class="input-style w-full rounded-xl px-4 py-3 text-sm" />
+<div class="grid grid-cols-2 gap-3"><input type="number" step="0.5" min="1" id="ancho" required="" placeholder="Ancho (cm) Ej: 10" class="input-style w-full rounded-xl px-4 py-3 text-sm" /> <input type="number" step="0.5" min="1" id="alto" required="" placeholder="Alto (cm) Ej: 15" class="input-style w-full rounded-xl px-4 py-3 text-sm" /></div>
+<select id="estilo" class="input-style w-full rounded-xl px-4 py-3 text-sm">
+<option value="BLACKWORK">Estilo: Blackwork</option>
+<option value="COLOR">Estilo: Color</option>
+<option value="REALISMO">Estilo: Realismo</option>
+</select><select id="zona" class="input-style w-full rounded-xl px-4 py-3 text-sm">
+<option value="FACIL">Zona: Brazo / Pierna</option>
+<option value="COMPLEJA">Zona: Costillas / Cuello</option>
+</select><button type="submit" id="btnCotizar" class="btn-action w-full bg-indigo-600 hover:bg-indigo-500 py-3 rounded-xl font-bold text-sm"> GENERAR COTIZACIÓN </button></form><!-- SECCIÓN DE RESULTADO (OCULTA) -->
+<div id="ticketContainer" class="hidden mt-6 pt-6 border-t border-white/10 text-center">
+<p class="text-xs text-gray-400">PRECIO ESTIMADO</p>
+<h2 id="precioResult" class="text-4xl font-black text-emerald-400 my-2">$0 USD</h2>
+<button onclick="mostrarBooking()" class="w-full bg-purple-600 py-2 rounded-xl text-sm font-bold mt-2">¡ME INTERESA, AGENDAR!</button></div>
+<!-- SECCIÓN DE AGENDAMIENTO (OCULTA) -->
+<div id="bookingContainer" class="hidden mt-6 p-4 border border-purple-500/30 rounded-2xl bg-black/30"><label class="block text-xs text-gray-400 mb-1">Selecciona fecha:</label> <input type="date" id="fechaCita" class="input-style w-full rounded-xl px-4 py-3 text-sm mb-3" /> <label class="block text-xs text-gray-400 mb-1">Selecciona hora:</label> <input type="time" id="horaCita" class="input-style w-full rounded-xl px-4 py-3 text-sm mb-4" /> <button id="btnAgendar" onclick="confirmarCita()" class="btn-action w-full bg-emerald-600 hover:bg-emerald-500 py-2 rounded-xl text-sm font-bold"> CONFIRMAR CITA </button></div>
+</div>
+<!-- MARCA DE DESARROLLADOR -->
+<p class="text-center text-[10px] text-gray-600 mt-8">Sistema creado por <span class="text-indigo-500 font-bold">Jeymar Cantillo</span></p>
+</main>
+<p>
+<script>
+    const URL_API_GOOGLE = "https://script.google.com/macros/s/AKfycbxu6RQlXUtVcLRSccUTrckJdfPs0BS2i4AvjIHH-Xv7wIFulNgwLr0yQIAtb9M3ThQu/exec";
+    let cotizacionActual = null;
+
+    // COTIZACIÓN
+    document.getElementById('tattooForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnCotizar');
+      btn.disabled = true;
+      btn.innerText = "COTIZANDO...";
+
+      const datos = { 
+        action: 'cotizar',
+        nombre: document.getElementById('nombre').value, 
+        telefono: document.getElementById('telefono').value, 
+        ancho: document.getElementById('ancho').value, 
+        alto: document.getElementById('alto').value, 
+        estilo: document.getElementById('estilo').value, 
+        zona: document.getElementById('zona').value 
+      };
+      
+      try {
+        const res = await (await fetch(URL_API_GOOGLE, { method: 'POST', body: JSON.stringify(datos) })).json();
+        if(res.exito) {
+          cotizacionActual = { ...datos, ticketId: res.ticketId };
+          document.getElementById('precioResult').innerText = `$${res.desglose.precioFinal} USD`;
+          document.getElementById('ticketContainer').classList.remove('hidden');
+          btn.innerText = "COTIZACIÓN LISTA";
+        } else {
+          alert("Error: " + res.error);
+          btn.disabled = false;
+          btn.innerText = "GENERAR COTIZACIÓN";
+        }
+      } catch(e) { 
+        alert("Error de conexión"); 
+        btn.disabled = false; 
+        btn.innerText = "GENERAR COTIZACIÓN"; 
+      }
+    });
+
+    function mostrarBooking() { 
+      document.getElementById('bookingContainer').classList.remove('hidden'); 
+    }
+
+    // AGENDAMIENTO CON VALIDACIÓN DE SECRETARIA VIRTUAL
+    async function confirmarCita() {
+      const btn = document.getElementById('btnAgendar');
+      const fechaVal = document.getElementById('fechaCita').value;
+      const horaVal = document.getElementById('horaCita').value;
+
+      if (!fechaVal || !horaVal) {
+        alert("Por favor selecciona una fecha y una hora.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = "VERIFICANDO AGENDA...";
+
+      const datosCita = { 
+        action: 'agendar', 
+        nombre: cotizacionActual.nombre, 
+        telefono: cotizacionActual.telefono, 
+        ticketId: cotizacionActual.ticketId,
+        fecha: fechaVal, 
+        hora: horaVal 
+      };
+      
+      try {
+        const res = await (await fetch(URL_API_GOOGLE, { method: 'POST', body: JSON.stringify(datosCita) })).json();
+        if(res.exito) { 
+            alert("¡Cita confirmada y agendada con éxito!"); 
+            btn.innerText = "CITA CONFIRMADA ✅";
+        } else { 
+            // MUESTRA LA ALERTA SI EL HORARIO ESTÁ OCUPADO
+            alert(res.error); 
+            btn.disabled = false; 
+            btn.innerText = "REINTENTAR OTRA HORA"; 
+        }
+      } catch(e) { 
+        alert("Error al verificar la agenda."); 
+        btn.disabled = false; 
+        btn.innerText = "CONFIRMAR CITA"; 
+      }
+    }
+  </script>
+</p>
+</body>
+</html>
